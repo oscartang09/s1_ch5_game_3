@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>S.1 Cross-Section Explorer — Flipped Classroom Prep</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f0fdf4 100%);
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -2px rgba(15, 23, 42, 0.03);
+    }
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 24px;
+      width: 24px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.45);
+      margin-top: -7px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    #threeLabContainer canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 1.25rem;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M12 3L4 8v8l8 5 8-5V8l-8-5z" stroke-linejoin="round"/>
+            <path d="M4 12l8 4 8-4" stroke-dasharray="3 2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">Cross-Section Explorer</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">S.1 Maths Prep</span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Polyhedra, Non-Polyhedra, Prisms, Pyramids &amp; Spheres</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Cloud Status Pill (Read-only) -->
+        <div id="cloudStatusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 select-none">
+          <span class="relative flex h-2.5 w-2.5">
+            <span id="cloudPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+            <span id="cloudDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+          </span>
+          <span id="cloudStatusText">Connecting...</span>
+        </div>
+
+        <!-- Student Pill (shown after login) -->
+        <div id="studentNavBadge" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs sm:text-sm font-bold">
+          <span id="studentNavLabel">1A-01</span>
+          <button onclick="logoutStudent()" title="Switch Student" class="ml-1 text-indigo-400 hover:text-indigo-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          </button>
+        </div>
+
+        <!-- Teacher Dashboard Button -->
+        <button onclick="openTeacherAuthModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm transition active:scale-95">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span class="hidden md:inline">Teacher Dashboard</span>
+          <span class="md:hidden">Teacher</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 0: STUDENT CHECK-IN SCREEN                           -->
+    <!-- ========================================================= -->
+    <section id="viewLogin" class="max-w-lg mx-auto mt-4 sm:mt-8 pop-in">
+      <div class="glass-card rounded-3xl p-6 sm:p-8">
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 mb-4 shadow-inner">
+            <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke-linejoin="round"/>
+              <path d="M3 12l9 5 9-5" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">S.1 Self-Lesson Prep</h1>
+          <p class="text-slate-600 mt-1.5 text-sm sm:text-base">
+            Explore <span class="font-semibold text-indigo-600">Cross-Sections (截面)</span> of Prisms (角柱), Pyramids (角錐), Spheres (球體), Polyhedra (多面體) &amp; Non-Polyhedra (非多面體)!
+          </p>
+        </div>
+
+        <form id="loginForm" onsubmit="handleStudentLogin(event)" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Class (班別)</label>
+              <select id="inputClass" onchange="toggleCustomClass()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                <option value="1A">1A</option>
+                <option value="1B">1B</option>
+                <option value="1C">1C</option>
+                <option value="1D">1D</option>
+                <option value="1E">1E</option>
+                <option value="CUSTOM">Other Class...</option>
+              </select>
+              <input id="inputCustomClass" type="text" maxlength="10" placeholder="e.g. 1F" class="hidden mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-slate-800 font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Class Number (學號 1–45)</label>
+              <input id="inputClassNum" type="number" min="1" max="45" required placeholder="e.g. 12" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+            </div>
+          </div>
+
+          <!-- Learning Roadmap Preview -->
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2.5">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Your 3-Stage Learning Mission</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-medium text-slate-700">
+              <div class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-100">
+                <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center shrink-0">1</span>
+                <span>3D Slicing Lab</span>
+              </div>
+              <div class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-100">
+                <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0">2</span>
+                <span>Round 1: Slice Shape (6Q)</span>
+              </div>
+              <div class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-100">
+                <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-700 font-bold flex items-center justify-center shrink-0">3</span>
+                <span>Round 2: Solid Rules (6Q)</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white font-bold text-base shadow-lg shadow-indigo-200 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+            <span>Start Learning Mission</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PROGRESS STEPPER BAR (Shown during Stages 1 to 3)         -->
+    <!-- ========================================================= -->
+    <div id="stepperWrapper" class="hidden mb-6">
+      <div class="glass-card rounded-2xl p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1 sm:pb-0">
+          <button onclick="navigatePhase(1)" id="stepBtn1" class="step-pill flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition shrink-0">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs bg-indigo-600 text-white">1</span>
+            <span>Stage 1: 3D Slicing Lab</span>
+          </button>
+          <div class="h-0.5 flex-1 bg-slate-200 min-w-[16px]"></div>
+          <button onclick="navigatePhase(2)" id="stepBtn2" class="step-pill flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition shrink-0 opacity-60">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-600">2</span>
+            <span>Stage 2: Round 1 (Visual Slice)</span>
+          </button>
+          <div class="h-0.5 flex-1 bg-slate-200 min-w-[16px]"></div>
+          <button onclick="navigatePhase(3)" id="stepBtn3" class="step-pill flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition shrink-0 opacity-60">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-600">3</span>
+            <span>Stage 3: Round 2 (Solid Rules)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 1: INTERACTIVE 3D CROSS-SECTION LAB                 -->
+    <!-- ========================================================= -->
+    <section id="viewPhase1" class="hidden space-y-6 pop-in">
+      <div class="glass-card rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Stage 1 · Interactive 3D Slicing Lab 互動立體切面實驗室</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">What is a Cross-Section? 甚麼是「截面」？</h2>
+          </div>
+          <div class="text-xs sm:text-sm text-slate-600 max-w-md space-y-0.5">
+            <p>A <strong>cross-section</strong> is the flat 2D face you see when you slice straight through a 3D solid.</p>
+            <p class="text-indigo-900/90 font-medium"><strong>「截面」</strong>就是用刀直切立體圖形後，切口露出的平面圖形！</p>
+          </div>
+        </div>
+
+        <!-- Solid Selector Buttons -->
+        <div class="mb-5">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">1. Choose a 3D Solid 選擇立體圖形：</div>
+          <div id="labSolidButtons" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: 3D Interactive Canvas + Cut Controls -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="relative w-full aspect-[4/3] bg-slate-900 rounded-3xl border border-slate-200 overflow-hidden shadow-inner">
+              <div id="threeLabContainer" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+              <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-900/75 backdrop-blur-sm text-white text-[11px] font-semibold pointer-events-none">
+                Drag to rotate 拖動旋轉立體
+              </div>
+              <div id="labSolidCategoryBadge" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider bg-sky-500 text-white shadow">
+                Polyhedron 多面體 · Prism 角柱
+              </div>
+            </div>
+
+            <!-- Cut Direction Buttons -->
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/90 space-y-3">
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">2. Choose Cutting Direction 選擇切割方向：</div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" id="cutBtn_horizontal" onclick="setLabCutDir('horizontal')" class="py-2 px-2 rounded-xl text-xs font-bold border transition">
+                    Parallel to Base<br/><span class="text-[10px] font-medium opacity-90">平行底面 (橫切)</span>
+                  </button>
+                  <button type="button" id="cutBtn_vertical" onclick="setLabCutDir('vertical')" class="py-2 px-2 rounded-xl text-xs font-bold border transition">
+                    Perpendicular<br/><span class="text-[10px] font-medium opacity-90">垂直底面 (直切)</span>
+                  </button>
+                  <button type="button" id="cutBtn_slanted" onclick="setLabCutDir('slanted')" class="py-2 px-2 rounded-xl text-xs font-bold border transition">
+                    Slanted Cut<br/><span class="text-[10px] font-medium opacity-90">斜切 (Oblique)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Slice Position Slider -->
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+                  <span>3. Slide Knife Position 移動切割位置：</span>
+                  <span id="labSlicePosText" class="font-mono text-indigo-600">Middle 中間</span>
+                </div>
+                <input id="labSliceSlider" type="range" min="-65" max="65" value="0" oninput="setLabSliceOffset(parseInt(this.value, 10))" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: 2D Resulting Cross-Section Preview & Bilingual S.1 Concept Cards -->
+          <div class="lg:col-span-6 space-y-4">
+            <!-- 2D Cross-Section Result Card -->
+            <div class="rounded-2xl p-4 sm:p-5 border-2 border-rose-200 bg-rose-50/60">
+              <div class="flex flex-col sm:flex-row items-center gap-4">
+                <div class="w-28 h-28 rounded-2xl bg-white border border-rose-200 p-2 flex items-center justify-center shrink-0 shadow-sm">
+                  <svg id="lab2dPreviewSvg" viewBox="0 0 120 120" class="w-full h-full"></svg>
+                </div>
+                <div class="text-center sm:text-left">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-600 text-white">2D Cross-Section 截面形狀</span>
+                  <h3 id="labResultShapeTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Triangle 三角形</h3>
+                  <div id="labResultReason" class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 Core S.1 Bilingual Concept Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                <div class="font-extrabold text-indigo-700">1. Polyhedra 多面體 vs Non-Polyhedra 非多面體</div>
+                <p class="text-slate-700 leading-snug">
+                  • <strong>Polyhedron 多面體</strong>: flat faces ONLY (只有平面，如角柱、角錐) → straight-sided cuts only.
+                </p>
+                <p class="text-slate-600 leading-snug">
+                  • <strong>Non-Polyhedron 非多面體</strong>: has curved surfaces (含有曲面，如球體、圓柱).
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                <div class="font-extrabold text-emerald-700">2. Prisms 角柱 (Uniform 均勻截面)</div>
+                <p class="text-slate-700 leading-snug">
+                  • <strong>Parallel to base 平行底面切</strong> → <strong>same shape &amp; size</strong> as base (形狀和大小與底面完全相同).
+                </p>
+                <p class="text-slate-600 leading-snug">
+                  • <strong>Perpendicular 垂直底面切</strong> → always a <strong>Rectangle 長方形</strong>.
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                <div class="font-extrabold text-amber-700">3. Pyramids 角錐 (Tapered 有尖頂)</div>
+                <p class="text-slate-700 leading-snug">
+                  • <strong>Parallel to base 平行底面切</strong> → <strong>same shape</strong> as base, but <strong>smaller</strong> near top (形狀與底面相同，愈近頂點愈小).
+                </p>
+                <p class="text-slate-600 leading-snug">
+                  • <strong>Vertically through apex 垂直穿過頂點切</strong> → a <strong>Triangle 三角形</strong>.
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                <div class="font-extrabold text-teal-700">4. Spheres 球體 (Non-Polyhedron 非多面體)</div>
+                <p class="text-slate-700 leading-snug">
+                  • Cut in <strong>ANY direction 任何方向切</strong> (flat 橫切, vertical 直切, or slanted 斜切) → <strong>ALWAYS a Circle 永遠是圓形</strong>!
+                </p>
+                <p class="text-slate-600 leading-snug">
+                  • Biggest circle when cut through the centre (穿過球心時圓形最大).
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Concept-Check Gatekeepers -->
+      <div class="glass-card rounded-3xl p-5 sm:p-7">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Unlock Mission Gatekeeper 概念小測驗</span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Quick Concept Check (Answer all 3 to unlock Round 1 答對 3 題解鎖第一回合)</h3>
+          </div>
+          <span id="gateProgressBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0 / 3 Solved</span>
+        </div>
+
+        <div id="gatekeeperList" class="space-y-4"></div>
+
+        <div class="mt-6 flex justify-end">
+          <button id="btnStartRound1" onclick="startRound1()" disabled class="px-6 py-3.5 rounded-xl font-bold text-sm sm:text-base bg-slate-300 text-slate-500 cursor-not-allowed transition flex items-center gap-2">
+            <span>Proceed to Round 1: Identify Cross-Sections</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 2: ROUND 1 — VISUAL CROSS-SECTION CHALLENGE (6 Qs)  -->
+    <!-- ========================================================= -->
+    <section id="viewPhase2" class="hidden pop-in">
+      <div class="glass-card rounded-3xl p-5 sm:p-8 max-w-3xl mx-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Stage 2 · Round 1</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Identify the 2D Cross-Section</h2>
+          </div>
+          <div class="text-right">
+            <div class="text-xs font-bold text-slate-500">Question <span id="r1QNum">1</span> of 6</div>
+            <div class="text-sm font-extrabold text-indigo-600">Score: <span id="r1ScoreLive">0</span> / 6</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <!-- 3D Cut Diagram -->
+          <div class="md:col-span-5 flex flex-col items-center">
+            <div class="w-full max-w-[260px] aspect-square bg-slate-50 rounded-2xl border border-slate-200 p-3 flex flex-col items-center justify-center">
+              <svg id="r1Svg" viewBox="0 0 240 240" class="w-full h-full"></svg>
+            </div>
+            <span id="r1SolidTag" class="mt-2 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              Polyhedron · Prism
+            </span>
+          </div>
+
+          <!-- Question & Visual Shape Options -->
+          <div class="md:col-span-7 space-y-4">
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1">Look at the red slice</p>
+              <h3 id="r1PromptText" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                A triangular prism is sliced parallel to its triangular base. What shape is the cross-section?
+              </h3>
+            </div>
+
+            <div id="r1OptionsGrid" class="grid grid-cols-2 gap-2.5"></div>
+
+            <!-- Clear Step-by-Step Explanation Banner -->
+            <div id="r1Feedback" class="hidden rounded-2xl p-4 border text-sm leading-relaxed"></div>
+
+            <div class="flex justify-end pt-1">
+              <button id="r1NextBtn" onclick="nextR1Question()" class="hidden px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition">
+                Next Question →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 3: ROUND 2 — POLYHEDRA, PRISMS, PYRAMIDS & SPHERES  -->
+    <!-- ========================================================= -->
+    <section id="viewPhase3" class="hidden pop-in">
+      <div class="glass-card rounded-3xl p-5 sm:p-8 max-w-3xl mx-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600">Stage 3 · Round 2</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Solid Properties &amp; Slicing Rules</h2>
+          </div>
+          <div class="text-right">
+            <div class="text-xs font-bold text-slate-500">Question <span id="r2QNum">1</span> of 6</div>
+            <div class="text-sm font-extrabold text-indigo-600">Score: <span id="r2ScoreLive">0</span> / 6</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <!-- Diagram -->
+          <div class="md:col-span-5 flex flex-col items-center">
+            <div class="w-full max-w-[260px] aspect-square bg-slate-50 rounded-2xl border border-slate-200 p-3 flex flex-col items-center justify-center">
+              <svg id="r2Svg" viewBox="0 0 240 240" class="w-full h-full"></svg>
+            </div>
+            <span id="r2ConceptTag" class="mt-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+              Prism vs. Pyramid
+            </span>
+          </div>
+
+          <!-- Concept Question & Options -->
+          <div class="md:col-span-7 space-y-4">
+            <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1">Think &amp; Choose</p>
+              <h3 id="r2PromptText" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug"></h3>
+            </div>
+
+            <div id="r2OptionsList" class="space-y-2.5"></div>
+
+            <!-- Detailed Explanation Banner -->
+            <div id="r2Feedback" class="hidden rounded-2xl p-4 border text-sm leading-relaxed"></div>
+
+            <div class="flex justify-end pt-1">
+              <button id="r2NextBtn" onclick="nextR2Question()" class="hidden px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition">
+                Next Question →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 5: SUMMARY REPORT & CLOUD SYNC CERTIFICATE           -->
+    <!-- ========================================================= -->
+    <section id="viewSummary" class="hidden pop-in">
+      <div class="glass-card rounded-3xl p-6 sm:p-9 max-w-3xl mx-auto border-2 border-indigo-100">
+        <!-- Header Banner -->
+        <div class="text-center border-b border-slate-100 pb-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-3">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span id="summarySyncBadge">Saved to Firebase Cloud</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">S.1 Pre-Lesson Prep Complete!</h2>
+          <p class="text-slate-600 mt-1 text-sm sm:text-base">
+            Student Record: <span id="sumStudentId" class="font-mono font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg">1A-01</span>
+            · Time Spent: <span id="sumTimeSpent" class="font-semibold text-slate-800">2m 15s</span>
+          </p>
+        </div>
+
+        <!-- Score Overview Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 my-6">
+          <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-4 text-center">
+            <div class="text-xs font-bold uppercase text-indigo-600">Total Score</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-indigo-900 mt-1"><span id="sumTotalScore">11</span><span class="text-base text-indigo-400">/12</span></div>
+          </div>
+          <div class="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-4 text-center">
+            <div class="text-xs font-bold uppercase text-emerald-600">Accuracy</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-emerald-900 mt-1"><span id="sumAccuracy">92</span>%</div>
+          </div>
+          <div class="bg-sky-50/80 border border-sky-100 rounded-2xl p-4 text-center">
+            <div class="text-xs font-bold uppercase text-sky-600">Round 1 (Visual)</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-sky-900 mt-1"><span id="sumR1Score">6</span><span class="text-base text-sky-400">/6</span></div>
+          </div>
+          <div class="bg-amber-50/80 border border-amber-100 rounded-2xl p-4 text-center">
+            <div class="text-xs font-bold uppercase text-amber-600">Round 2 (Rules)</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1"><span id="sumR2Score">5</span><span class="text-base text-amber-400">/6</span></div>
+          </div>
+        </div>
+
+        <!-- Skill Mastery Bars -->
+        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80 space-y-4 mb-6">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">Skill Mastery Breakdown</h3>
+          <div class="space-y-3 text-sm">
+            <div>
+              <div class="flex justify-between font-bold text-slate-700 mb-1">
+                <span>1. Identifying 2D Cross-Sections of 3D Solids (Round 1)</span>
+                <span id="barR1Text">6 / 6</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div id="barR1Fill" class="h-full bg-emerald-500 rounded-full transition-all duration-700" style="width: 100%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between font-bold text-slate-700 mb-1">
+                <span>2. Polyhedra, Non-Polyhedra, Prism, Pyramid &amp; Sphere Rules (Round 2)</span>
+                <span id="barR2Text">5 / 6</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div id="barR2Fill" class="h-full bg-amber-500 rounded-full transition-all duration-700" style="width: 83%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Personalized Concept Review -->
+        <div id="weakConceptSection" class="mb-6">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 mb-2.5">Concept Focus Notes</h3>
+          <div id="weakConceptCards" class="space-y-2"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <button onclick="restartPracticeNewQuestions()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Practice Again (New Questions)</span>
+          </button>
+          <button onclick="navigatePhase(1)" class="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition">
+            Review 3D Slicing Lab
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 6: TEACHER PROGRESS DASHBOARD                        -->
+    <!-- ========================================================= -->
+    <section id="viewTeacher" class="hidden space-y-6 pop-in">
+      <div class="glass-card rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase bg-indigo-100 text-indigo-700">Teacher Console</span>
+              <span id="teacherSourceBadge" class="text-xs font-semibold text-slate-500">Live Firebase Cloud</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">S.1 Cross-Section Prep Progress Tracker</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportTeacherCSV()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span>Export CSV</span>
+            </button>
+            <button onclick="closeTeacherDashboard()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition">
+              Exit Dashboard
+            </button>
+          </div>
+        </div>
+
+        <!-- Analytics Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
+          <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4">
+            <div class="text-xs font-bold uppercase text-indigo-600">Students Tracked</div>
+            <div id="statTotalStudents" class="text-3xl font-extrabold text-indigo-950 mt-1">0</div>
+            <div id="statCompletedSub" class="text-xs text-indigo-700 mt-0.5">0 completed full mission</div>
+          </div>
+          <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-4">
+            <div class="text-xs font-bold uppercase text-emerald-600">Class Average Score</div>
+            <div id="statAvgScore" class="text-3xl font-extrabold text-emerald-950 mt-1">0.0 / 12</div>
+            <div id="statAvgAccuracy" class="text-xs text-emerald-700 mt-0.5">0% average accuracy</div>
+          </div>
+          <div class="bg-rose-50/70 border border-rose-100 rounded-2xl p-4">
+            <div class="text-xs font-bold uppercase text-rose-600">Top Misconception to Address</div>
+            <div id="statTopMisconception" class="text-base sm:text-lg font-extrabold text-rose-950 mt-1 leading-snug">None recorded yet</div>
+            <div id="statTopMisconceptionCount" class="text-xs text-rose-700 mt-0.5">Ready for lesson planning</div>
+          </div>
+        </div>
+
+        <!-- Class Filter Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-1.5" id="classFilterTabs">
+            <button onclick="setTeacherClassFilter('ALL')" data-filter="ALL" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">All Classes</button>
+            <button onclick="setTeacherClassFilter('1A')" data-filter="1A" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">1A</button>
+            <button onclick="setTeacherClassFilter('1B')" data-filter="1B" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">1B</button>
+            <button onclick="setTeacherClassFilter('1C')" data-filter="1C" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">1C</button>
+            <button onclick="setTeacherClassFilter('1D')" data-filter="1D" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">1D</button>
+            <button onclick="setTeacherClassFilter('1E')" data-filter="1E" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">1E</button>
+          </div>
+          <span class="text-xs text-slate-500">Sorted by Class &amp; Class Number</span>
+        </div>
+
+        <!-- Records Table -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px] tracking-wider">
+                <th class="py-3 px-4">Class</th>
+                <th class="py-3 px-3 text-center">No.</th>
+                <th class="py-3 px-3 text-center">Status</th>
+                <th class="py-3 px-3 text-center">Lab</th>
+                <th class="py-3 px-3 text-center">Round 1 (6)</th>
+                <th class="py-3 px-3 text-center">Round 2 (6)</th>
+                <th class="py-3 px-3 text-center">Total (12)</th>
+                <th class="py-3 px-3 text-right">Time</th>
+                <th class="py-3 px-4">Misconceptions / Weak Areas</th>
+                <th class="py-3 px-4 text-right">Last Active</th>
+              </tr>
+            </thead>
+            <tbody id="teacherTableBody" class="divide-y divide-slate-100 bg-white">
+              <tr>
+                <td colspan="10" class="py-8 text-center text-slate-400">Loading student records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: TEACHER PIN GATE                                   -->
+  <!-- ========================================================= -->
+  <div id="teacherPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl pop-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">Teacher Access</h3>
+        <button onclick="closeModal('teacherPinModal')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-4">Enter the Teacher Password to inspect S.1 class analytics and export records.</p>
+      <form onsubmit="verifyTeacherPin(event)" class="space-y-4">
+        <input id="teacherPinInput" type="password" maxlength="12" placeholder="Enter Password" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center font-mono text-xl tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <p id="teacherPinError" class="hidden text-xs font-bold text-rose-600 text-center">Incorrect password. Please try again.</p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+          Unlock Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC & FIREBASE MODULE                       -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ===========================================================
+    // 0. MANUAL FIREBASE CONFIGURATION (Same s1maths project)
+    // ===========================================================
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyARfn5dPIC-_bed7wLxQbMOmIV1efPchvA",
+      authDomain: "s1maths.firebaseapp.com",
+      projectId: "s1maths",
+      storageBucket: "s1maths.firebasestorage.app",
+      messagingSenderId: "846344676849",
+      appId: "1:846344676849:web:6d150fb09f6673b13dd050",
+      measurementId: "G-V2B3EM9507"
+    };
+
+    // ===========================================================
+    // 1. FIREBASE CLOUD INITIALIZATION & AUTHENTICATION
+    // ===========================================================
+    const COLLECTION_NAME = "s1_cross_section_records";
+    const LOCAL_CACHE_KEY = "s1_cross_section_records_v1";
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isCloudConnected = false;
+    let unsubscribeTeacher = null;
+
+    function updateCloudBadge(connected, label) {
+      isCloudConnected = connected;
+      const dot = document.getElementById('cloudDot');
+      const ping = document.getElementById('cloudPing');
+      const text = document.getElementById('cloudStatusText');
+      if (connected) {
+        dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+        text.textContent = label || "Firebase Cloud ✓";
+      } else {
+        dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500";
+        ping.className = "hidden";
+        text.textContent = label || "Local Cache";
+      }
+    }
+
+    async function initFirebase() {
+      const config = MANUAL_FIREBASE_CONFIG;
+      if (!config || !config.apiKey || config.apiKey.endsWith("...") || !config.appId || config.appId.endsWith("...")) {
+        updateCloudBadge(false, "Local Cache");
+        return;
+      }
+
+      try {
+        const app = initializeApp(config);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token && !config.projectId) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          currentUser = auth.currentUser;
+          onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+          });
+        } catch (authErr) {
+          console.warn("Anonymous auth skipped (proceeding with direct Firestore rules):", authErr.code || authErr.message);
+        }
+
+        updateCloudBadge(true, "Firebase Cloud ✓");
+        await syncLocalCacheToCloud();
+        subscribeTeacherRecords();
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        updateCloudBadge(false, "Local Cache");
+      }
+    }
+
+    function getRecordsCollectionRef() {
+      return collection(db, COLLECTION_NAME);
+    }
+
+    function getStudentDocRef(docKey) {
+      return doc(db, COLLECTION_NAME, docKey);
+    }
+
+    async function persistStudentProgress() {
+      if (!state.studentId) return;
+
+      const docKey = `${state.className}_${String(state.classNumber).padStart(2, '0')}`;
+      const elapsedSec = Math.max(1, Math.round((Date.now() - state.startTimeMs) / 1000) + state.priorTimeSpentSec);
+      const totalScore = state.r1Score + state.r2Score;
+      const questionsAttempted = state.r1Answered + state.r2Answered;
+      const maxScore = 12;
+      const accuracy = questionsAttempted > 0 ? Math.round((totalScore / questionsAttempted) * 100) : 0;
+
+      const record = {
+        className: state.className,
+        classNumber: state.classNumber,
+        studentId: state.studentId,
+        conceptLabDone: state.conceptLabDone,
+        round1Score: state.r1Score,
+        round2Score: state.r2Score,
+        totalScore: totalScore,
+        maxScore: maxScore,
+        accuracy: accuracy,
+        misconceptions: Array.from(state.misconceptions),
+        attemptCount: state.attemptCount,
+        timeSpentSeconds: elapsedSec,
+        status: state.completedAll ? "Completed" : "In Progress",
+        updatedAt: new Date().toISOString()
+      };
+
+      const cache = loadLocalRecordsMap();
+      cache[docKey] = record;
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cache));
+
+      renderTeacherDashboard();
+
+      if (db) {
+        try {
+          await setDoc(getStudentDocRef(docKey), record, { merge: true });
+          updateCloudBadge(true, "Saved to Firebase ✓");
+        } catch (err) {
+          console.error("Firestore save error:", err);
+          updateCloudBadge(false, "Firestore Rule Blocked");
+          showToast("Firebase write error: " + (err.code || err.message), "error");
+        }
+      }
+    }
+
+    async function syncLocalCacheToCloud() {
+      if (!db) return;
+      const cache = loadLocalRecordsMap();
+      const ids = Object.keys(cache);
+      for (const id of ids) {
+        try {
+          await setDoc(getStudentDocRef(id), cache[id], { merge: true });
+        } catch (e) {
+          console.warn("Initial cache sync skipped:", e.code || e.message);
+        }
+      }
+    }
+
+    function loadLocalRecordsMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    let cloudRecordsMap = {};
+
+    function subscribeTeacherRecords() {
+      if (!db) return;
+      if (unsubscribeTeacher) unsubscribeTeacher();
+
+      unsubscribeTeacher = onSnapshot(
+        getRecordsCollectionRef(),
+        (snapshot) => {
+          cloudRecordsMap = {};
+          snapshot.forEach((docSnap) => {
+            cloudRecordsMap[docSnap.id] = docSnap.data();
+          });
+          updateCloudBadge(true, "Firebase Cloud ✓");
+          document.getElementById('teacherSourceBadge').textContent = "Live Firebase Cloud";
+          renderTeacherDashboard();
+        },
+        (error) => {
+          console.error("Teacher snapshot error:", error);
+          updateCloudBadge(false, "Check Firestore Rules");
+          document.getElementById('teacherSourceBadge').textContent = "Firestore Permission Error";
+        }
+      );
+    }
+
+    // ===========================================================
+    // 2. APPLICATION STATE & PEDAGOGICAL ENGINE
+    // ===========================================================
+    const state = {
+      className: "",
+      classNumber: 0,
+      studentId: "",
+      startTimeMs: 0,
+      priorTimeSpentSec: 0,
+      attemptCount: 1,
+      conceptLabDone: false,
+      gateSolved: [false, false, false],
+      // 3D Lab state
+      labSolid: "tri_prism",
+      labCutDir: "horizontal",
+      labSliceOffset: 0,
+      // Round 1
+      r1Questions: [],
+      r1Index: 0,
+      r1Score: 0,
+      r1Answered: 0,
+      r1Locked: false,
+      // Round 2
+      r2Questions: [],
+      r2Index: 0,
+      r2Score: 0,
+      r2Answered: 0,
+      r2Locked: false,
+      // Tracking
+      misconceptions: new Set(),
+      missedDetails: [],
+      completedAll: false,
+      teacherFilter: "ALL"
+    };
+
+    // ===========================================================
+    // 3. STUDENT LOGIN & NAVIGATION
+    // ===========================================================
+    window.toggleCustomClass = function () {
+      const sel = document.getElementById('inputClass').value;
+      const customInp = document.getElementById('inputCustomClass');
+      if (sel === 'CUSTOM') {
+        customInp.classList.remove('hidden');
+        customInp.required = true;
+        customInp.focus();
+      } else {
+        customInp.classList.add('hidden');
+        customInp.required = false;
+      }
+    };
+
+    window.handleStudentLogin = function (e) {
+      e.preventDefault();
+      let cls = document.getElementById('inputClass').value;
+      if (cls === 'CUSTOM') {
+        cls = document.getElementById('inputCustomClass').value.trim().toUpperCase();
+        if (!cls) return;
+      }
+      const num = parseInt(document.getElementById('inputClassNum').value, 10);
+      if (isNaN(num) || num < 1 || num > 45) {
+        showToast("Please enter a valid Class Number (1–45).", "error");
+        return;
+      }
+
+      const formattedNum = String(num).padStart(2, '0');
+      const studentId = `${cls}-${formattedNum}`;
+      const docKey = `${cls}_${formattedNum}`;
+
+      const existing = cloudRecordsMap[docKey] || cloudRecordsMap[studentId] || loadLocalRecordsMap()[docKey];
+
+      state.className = cls;
+      state.classNumber = num;
+      state.studentId = studentId;
+      state.startTimeMs = Date.now();
+      state.priorTimeSpentSec = existing ? (existing.timeSpentSeconds ?? existing.timeSpentSec ?? 0) : 0;
+      state.attemptCount = existing ? (existing.attemptCount || 0) + 1 : 1;
+
+      resetMissionProgress();
+
+      document.getElementById('studentNavLabel').textContent = studentId;
+      document.getElementById('studentNavBadge').classList.remove('hidden');
+      document.getElementById('studentNavBadge').classList.add('flex');
+
+      showToast(`Welcome ${studentId}! Cloud tracking active.`, "success");
+      persistStudentProgress();
+      navigatePhase(1);
+    };
+
+    window.logoutStudent = function () {
+      state.studentId = "";
+      document.getElementById('studentNavBadge').classList.add('hidden');
+      document.getElementById('studentNavBadge').classList.remove('flex');
+      document.getElementById('stepperWrapper').classList.add('hidden');
+      hideAllViews();
+      document.getElementById('viewLogin').classList.remove('hidden');
+    };
+
+    function resetMissionProgress() {
+      state.conceptLabDone = false;
+      state.gateSolved = [false, false, false];
+      state.r1Questions = generateRound1Questions();
+      state.r1Index = 0;
+      state.r1Score = 0;
+      state.r1Answered = 0;
+      state.r2Questions = generateRound2Questions();
+      state.r2Index = 0;
+      state.r2Score = 0;
+      state.r2Answered = 0;
+      state.misconceptions = new Set();
+      state.missedDetails = [];
+      state.completedAll = false;
+
+      initGatekeepers();
+      setLabSolid("tri_prism");
+      setLabCutDir("horizontal");
+      setLabSliceOffset(0);
+    }
+
+    window.restartPracticeNewQuestions = function () {
+      state.attemptCount += 1;
+      resetMissionProgress();
+      persistStudentProgress();
+      navigatePhase(1);
+      showToast("Fresh randomized questions generated!", "info");
+    };
+
+    function hideAllViews() {
+      ['viewLogin', 'viewPhase1', 'viewPhase2', 'viewPhase3', 'viewSummary', 'viewTeacher'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+    }
+
+    window.navigatePhase = function (phase) {
+      if (!state.studentId) return;
+      if (phase > 1 && !state.conceptLabDone) {
+        showToast("Please complete the 3 Quick Concept Checks first!", "error");
+        return;
+      }
+
+      hideAllViews();
+      document.getElementById('stepperWrapper').classList.remove('hidden');
+
+      for (let i = 1; i <= 3; i++) {
+        const btn = document.getElementById(`stepBtn${i}`);
+        const circle = btn.querySelector('span');
+        const unlocked = i === 1 || state.conceptLabDone;
+        btn.classList.toggle('opacity-60', !unlocked);
+
+        if (i === phase) {
+          btn.classList.add('bg-indigo-50', 'text-indigo-700');
+          circle.className = "w-6 h-6 rounded-full flex items-center justify-center text-xs bg-indigo-600 text-white";
+        } else {
+          btn.classList.remove('bg-indigo-50', 'text-indigo-700');
+          circle.className = "w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-700";
+        }
+      }
+
+      if (phase === 1) {
+        document.getElementById('viewPhase1').classList.remove('hidden');
+        resizeThreeLab();
+        updateLabSceneAndExplanation();
+      } else if (phase === 2) {
+        document.getElementById('viewPhase2').classList.remove('hidden');
+        renderR1Question();
+      } else if (phase === 3) {
+        document.getElementById('viewPhase3').classList.remove('hidden');
+        renderR2Question();
+      }
+    };
+
+    // ===========================================================
+    // 4. STAGE 1: INTERACTIVE 3D CROSS-SECTION LAB (THREE.JS)
+    // ===========================================================
+    const LAB_SOLIDS = [
+      { id: "tri_prism", name: "Triangular Prism 三角柱", badge: "Polyhedron 多面體 · Prism 角柱", badgeCls: "bg-sky-500 text-white", color: 0x38bdf8 },
+      { id: "cuboid", name: "Cuboid 長方體", badge: "Polyhedron 多面體 · Prism 角柱", badgeCls: "bg-sky-500 text-white", color: 0x38bdf8 },
+      { id: "hex_prism", name: "Hexagonal Prism 六角柱", badge: "Polyhedron 多面體 · Prism 角柱", badgeCls: "bg-sky-500 text-white", color: 0x38bdf8 },
+      { id: "sq_pyramid", name: "Square Pyramid 四角錐", badge: "Polyhedron 多面體 · Pyramid 角錐", badgeCls: "bg-amber-500 text-white", color: 0xfbbf24 },
+      { id: "tri_pyramid", name: "Triangular Pyramid 三角錐", badge: "Polyhedron 多面體 · Pyramid 角錐", badgeCls: "bg-amber-500 text-white", color: 0xfbbf24 },
+      { id: "sphere", name: "Sphere 球體", badge: "Non-Polyhedron 非多面體 · Sphere 球體", badgeCls: "bg-teal-500 text-white", color: 0x2dd4bf },
+      { id: "cylinder", name: "Cylinder 圓柱", badge: "Non-Polyhedron 非多面體", badgeCls: "bg-purple-500 text-white", color: 0xc084fc }
+    ];
+
+    let threeScene = null;
+    let threeCamera = null;
+    let threeRenderer = null;
+    let labRootGroup = null;
+    let labSolidGroup = null;
+    let labSliceGroup = null;
+    let labAnimFrameId = null;
+
+    let isDraggingThree = false;
+    let prevPointerX = 0;
+    let prevPointerY = 0;
+    let targetRotX = 0.32;
+    let targetRotY = -0.55;
+
+    function initLabSolidButtons() {
+      const container = document.getElementById('labSolidButtons');
+      if (!container) return;
+      container.innerHTML = LAB_SOLIDS.map(s => `
+        <button type="button" id="solidBtn_${s.id}" onclick="setLabSolid('${s.id}')"
+          class="px-3 py-2 rounded-xl text-xs font-bold border transition">
+          ${s.name}
+        </button>
+      `).join('');
+      updateLabControlStyles();
+    }
+
+    function updateLabControlStyles() {
+      LAB_SOLIDS.forEach(s => {
+        const btn = document.getElementById(`solidBtn_${s.id}`);
+        if (!btn) return;
+        if (s.id === state.labSolid) {
+          btn.className = "px-3 py-2 rounded-xl text-xs font-extrabold border-2 border-indigo-600 bg-indigo-600 text-white shadow-sm transition";
+        } else {
+          btn.className = "px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:border-indigo-400 text-slate-700 transition";
+        }
+      });
+
+      ['horizontal', 'vertical', 'slanted'].forEach(dir => {
+        const btn = document.getElementById(`cutBtn_${dir}`);
+        if (!btn) return;
+        if (dir === state.labCutDir) {
+          btn.className = "py-2 px-2 rounded-xl text-xs font-extrabold border-2 border-rose-600 bg-rose-600 text-white shadow-sm transition";
+        } else {
+          btn.className = "py-2 px-2 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:border-rose-400 text-slate-700 transition";
+        }
+      });
+    }
+
+    window.setLabSolid = function (solidId) {
+      state.labSolid = solidId;
+      updateLabControlStyles();
+      updateLabSceneAndExplanation();
+    };
+
+    window.setLabCutDir = function (dir) {
+      state.labCutDir = dir;
+      updateLabControlStyles();
+      updateLabSceneAndExplanation();
+    };
+
+    window.setLabSliceOffset = function (val) {
+      state.labSliceOffset = Math.max(-65, Math.min(65, Number(val) || 0));
+      const slider = document.getElementById('labSliceSlider');
+      if (slider) slider.value = state.labSliceOffset;
+
+      const label = document.getElementById('labSlicePosText');
+      if (label) {
+        if (state.labSliceOffset > 12) {
+          label.textContent = `Upper / Right (+${state.labSliceOffset}%)`;
+        } else if (state.labSliceOffset < -12) {
+          label.textContent = `Lower / Left (${state.labSliceOffset}%)`;
+        } else {
+          label.textContent = "Middle 中間";
+        }
+      }
+      updateLabSceneAndExplanation();
+    };
+
+    function getCrossSectionResult(solidId, cutDir, offsetVal) {
+      const offsetNorm = offsetVal / 100; // -0.65 to +0.65
+      const chordScale = Math.max(0.32, Math.sqrt(Math.max(0.1, 1 - Math.pow(offsetNorm * 1.25, 2))));
+      // For pyramids, y = +1.1 is top apex, y = -1.1 is base
+      const pyramidTopRatio = Math.max(0.18, Math.min(0.95, 0.52 - offsetNorm * 0.62));
+
+      if (solidId === "tri_prism") {
+        if (cutDir === "horizontal") {
+          return {
+            shapeName: "Triangle 三角形 (Same Size 大小相同)",
+            shapeType: "triangle",
+            scale: 1,
+            reason: `<span class="block text-slate-800 font-medium">A prism has a <strong>uniform cross-section</strong>: slicing parallel to its base gives the exact same triangle!</span>
+                     <span class="block text-indigo-900/90 mt-1">角柱具有<strong>均勻截面</strong>：平行於底面切割時，截面與底面的形狀和大小完全相同（三角形）。</span>`
+          };
+        }
+        if (cutDir === "vertical") {
+          return {
+            shapeName: "Rectangle 長方形",
+            shapeType: "rectangle",
+            scale: chordScale,
+            reason: `<span class="block text-slate-800 font-medium">Slicing any prism perpendicular (vertically) to its base always gives a <strong>Rectangle</strong>!</span>
+                     <span class="block text-indigo-900/90 mt-1">垂直於任何角柱的底面切割，切口都會形成一個<strong>長方形</strong>。</span>`
+          };
+        }
+        return {
+          shapeName: "Triangle 三角形 (Stretched 較長)",
+          shapeType: "triangle",
+          scale: 0.92,
+          reason: `<span class="block text-slate-800 font-medium">A triangular prism is a <strong>polyhedron</strong> (flat faces only), so a slanted cut through its 3 side faces forms a stretched <strong>Triangle</strong>.</span>
+                   <span class="block text-indigo-900/90 mt-1">三角柱是<strong>多面體</strong>（只有平面），斜切三個側面會形成一個較長的<strong>三角形</strong>截面。</span>`
+        };
+      }
+
+      if (solidId === "cuboid") {
+        if (cutDir === "horizontal") {
+          return {
+            shapeName: "Rectangle 長方形 (Same Size 大小相同)",
+            shapeType: "rectangle",
+            scale: 1,
+            reason: `<span class="block text-slate-800 font-medium">A cuboid is a rectangular prism with a <strong>uniform cross-section</strong>: parallel cuts give the exact same rectangle!</span>
+                     <span class="block text-indigo-900/90 mt-1">長方體是四角柱，具有<strong>均勻截面</strong>：平行底面切割時，截面與底面形狀及大小完全相同。</span>`
+          };
+        }
+        if (cutDir === "vertical") {
+          return {
+            shapeName: "Rectangle 長方形",
+            shapeType: "rectangle",
+            scale: 1,
+            reason: `<span class="block text-slate-800 font-medium">Slicing a cuboid vertically (perpendicular to its base) always gives a <strong>Rectangle</strong>!</span>
+                     <span class="block text-indigo-900/90 mt-1">垂直於長方體底面切割，截面永遠是一個<strong>長方形</strong>。</span>`
+          };
+        }
+        return {
+          shapeName: "Rectangle / Parallelogram 長方形或平行四邊形",
+          shapeType: "rectangle",
+          scale: 0.95,
+          reason: `<span class="block text-slate-800 font-medium">Slicing cleanly across opposite flat faces of a cuboid forms a 4-sided straight-edged <strong>Rectangle / Parallelogram</strong>.</span>
+                   <span class="block text-indigo-900/90 mt-1">斜切長方體的對面平面時，截面是一個四邊形的<strong>長方形或平行四邊形</strong>。</span>`
+        };
+      }
+
+      if (solidId === "hex_prism") {
+        if (cutDir === "horizontal") {
+          return {
+            shapeName: "Hexagon 六邊形 (Same Size 大小相同)",
+            shapeType: "hexagon",
+            scale: 1,
+            reason: `<span class="block text-slate-800 font-medium">A hexagonal prism has a <strong>uniform cross-section</strong>: slicing parallel to its base always gives an identical <strong>Hexagon</strong>!</span>
+                     <span class="block text-indigo-900/90 mt-1">六角柱具有<strong>均勻截面</strong>：平行底面切割時，截面永遠是形狀和大小完全相同的<strong>六邊形</strong>。</span>`
+          };
+        }
+        if (cutDir === "vertical") {
+          return {
+            shapeName: "Rectangle 長方形",
+            shapeType: "rectangle",
+            scale: chordScale,
+            reason: `<span class="block text-slate-800 font-medium">Slicing ANY prism perpendicular (vertically) to its base always produces a <strong>Rectangle</strong>!</span>
+                     <span class="block text-indigo-900/90 mt-1">垂直於任何角柱的底面切割，切口都會形成一個<strong>長方形</strong>。</span>`
+          };
+        }
+        return {
+          shapeName: "Hexagon 六邊形 (Elongated)",
+          shapeType: "hexagon",
+          scale: 0.94,
+          reason: `<span class="block text-slate-800 font-medium">Slicing obliquely across all 6 side faces of a hexagonal prism produces a 6-sided <strong>Hexagon</strong>.</span>
+                   <span class="block text-indigo-900/90 mt-1">斜切六角柱的所有六個側面，截面仍是一個六條直邊的<strong>六邊形</strong>。</span>`
+        };
+      }
+
+      if (solidId === "sq_pyramid") {
+        if (cutDir === "horizontal") {
+          return {
+            shapeName: "Square 正方形 (Smaller near top 愈近頂點愈小)",
+            shapeType: "square",
+            scale: pyramidTopRatio,
+            reason: `<span class="block text-slate-800 font-medium">Slicing a square pyramid parallel to its base gives a <strong>Square</strong>—the same shape as the base, getting smaller closer to the apex!</span>
+                     <span class="block text-indigo-900/90 mt-1">平行於四角錐底面切割，截面與底面形狀相同（<strong>正方形</strong>），但愈接近頂點（Apex）面積愈小。</span>`
+          };
+        }
+        if (cutDir === "vertical") {
+          return {
+            shapeName: "Triangle 三角形",
+            shapeType: "triangle",
+            scale: Math.max(0.35, 1 - Math.abs(offsetNorm) * 0.7),
+            reason: `<span class="block text-slate-800 font-medium">Slicing vertically through the top apex of a pyramid always gives a <strong>Triangle</strong>!</span>
+                     <span class="block text-indigo-900/90 mt-1">垂直穿過角錐頂點（Apex）切割，截面是一個<strong>三角形</strong>。</span>`
+          };
+        }
+        return {
+          shapeName: "Trapezium 梯形",
+          shapeType: "trapezium",
+          scale: 0.86,
+          reason: `<span class="block text-slate-800 font-medium">A slanted cut across the four side faces of a square pyramid forms a 4-sided <strong>Trapezium</strong> (wider at the bottom, narrower at the top).</span>
+                   <span class="block text-indigo-900/90 mt-1">斜切四角錐的四個側面時，上窄下寬，形成一個<strong>梯形</strong>截面。</span>`
+        };
+      }
+
+      if (solidId === "tri_pyramid") {
+        if (cutDir === "horizontal") {
+          return {
+            shapeName: "Triangle 三角形 (Smaller near top 愈近頂點愈小)",
+            shapeType: "triangle",
+            scale: pyramidTopRatio,
+            reason: `<span class="block text-slate-800 font-medium">Slicing a triangular pyramid parallel to its base gives a <strong>Triangle</strong>—smaller near the apex and larger near the base!</span>
+                     <span class="block text-indigo-900/90 mt-1">平行於三角錐底面切割，截面與底面形狀相同（<strong>三角形</strong>），愈接近頂點愈小。</span>`
+          };
+        }
+        if (cutDir === "vertical") {
+          return {
+            shapeName: "Triangle 三角形",
+            shapeType: "triangle",
+            scale: Math.max(0.35, 1 - Math.abs(offsetNorm) * 0.7),
+            reason: `<span class="block text-slate-800 font-medium">Slicing vertically through the top apex of a triangular pyramid cuts 3 flat faces to form a <strong>Triangle</strong>!</span>
+                     <span class="block text-indigo-900/90 mt-1">垂直穿過三角錐頂點切割，切口形成一個<strong>三角形</strong>截面。</span>`
+          };
+        }
+        return {
+          shapeName: "Triangle 三角形",
+          shapeType: "triangle",
+          scale: 0.78,
+          reason: `<span class="block text-slate-800 font-medium">Because a triangular pyramid has 4 triangular flat faces, a slanted slice across 3 faces forms a <strong>Triangle</strong>!</span>
+                   <span class="block text-indigo-900/90 mt-1">三角錐由四個三角形平面組成，斜切其中三個面時，截面仍是一個<strong>三角形</strong>。</span>`
+        };
+      }
+
+      if (solidId === "sphere") {
+        return {
+          shapeName: "Circle 圓形 (ALWAYS a Circle 永遠是圓形!)",
+          shapeType: "circle",
+          scale: chordScale,
+          reason: `<span class="block text-slate-800 font-medium">A sphere is a <strong>non-polyhedron</strong>: slicing it in <strong>ANY direction</strong> (horizontal, vertical, or slanted) ALWAYS produces a <strong>Circle</strong>!</span>
+                   <span class="block text-indigo-900/90 mt-1">球體是<strong>非多面體</strong>：無論從<strong>任何方向</strong>（橫切、直切或斜切）切割，截面永遠都是<strong>圓形</strong>！</span>`
+        };
+      }
+
+      // Cylinder (non-polyhedron)
+      if (cutDir === "horizontal") {
+        return {
+          shapeName: "Circle 圓形 (Same Size 大小相同)",
+          shapeType: "circle",
+          scale: 1,
+          reason: `<span class="block text-slate-800 font-medium">Slicing a cylinder parallel to its circular base always gives an identical <strong>Circle</strong>!</span>
+                   <span class="block text-indigo-900/90 mt-1">平行於圓柱底面切割，截面永遠是形狀和大小完全相同的<strong>圓形</strong>。</span>`
+        };
+      }
+      if (cutDir === "vertical") {
+        return {
+          shapeName: "Rectangle 長方形",
+          shapeType: "rectangle",
+          scale: chordScale,
+          reason: `<span class="block text-slate-800 font-medium">Slicing a cylinder perpendicular (vertically) to its base cuts straight down the curved side to form a <strong>Rectangle</strong>!</span>
+                   <span class="block text-indigo-900/90 mt-1">垂直於圓柱底面直切，切口會形成一個<strong>長方形</strong>。</span>`
+        };
+      }
+      return {
+        shapeName: "Ellipse / Oval 橢圓形",
+        shapeType: "ellipse",
+        scale: 0.95,
+        reason: `<span class="block text-slate-800 font-medium">A cylinder is a <strong>non-polyhedron</strong> with a curved side: slicing it at a slant stretches the circle into an <strong>Ellipse (Oval)</strong>!</span>
+                 <span class="block text-indigo-900/90 mt-1">圓柱具有曲面（非多面體），斜切圓柱的側面會形成一個<strong>橢圓形</strong>截面。</span>`
+      };
+    }
+
+    function render2dCrossSectionSvg(shapeType, scale = 1) {
+      const svg = document.getElementById('lab2dPreviewSvg');
+      if (!svg) return;
+      const s = Math.max(0.24, Math.min(1.05, scale));
+      const cx = 60, cy = 60;
+      let shapeSvg = "";
+
+      if (shapeType === "triangle") {
+        const r = 44 * s;
+        const p1 = `${cx},${(cy - r).toFixed(1)}`;
+        const p2 = `${(cx - r * 0.92).toFixed(1)},${(cy + r * 0.72).toFixed(1)}`;
+        const p3 = `${(cx + r * 0.92).toFixed(1)},${(cy + r * 0.72).toFixed(1)}`;
+        shapeSvg = `<polygon points="${p1} ${p2} ${p3}" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="3" stroke-linejoin="round"/>`;
+      } else if (shapeType === "square") {
+        const half = 36 * s;
+        shapeSvg = `<rect x="${(cx - half).toFixed(1)}" y="${(cy - half).toFixed(1)}" width="${(half * 2).toFixed(1)}" height="${(half * 2).toFixed(1)}" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="3" stroke-linejoin="round"/>`;
+      } else if (shapeType === "rectangle") {
+        const hw = 44 * s;
+        const hh = 26 * Math.max(0.65, s);
+        shapeSvg = `<rect x="${(cx - hw).toFixed(1)}" y="${(cy - hh).toFixed(1)}" width="${(hw * 2).toFixed(1)}" height="${(hh * 2).toFixed(1)}" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="3" stroke-linejoin="round"/>`;
+      } else if (shapeType === "hexagon") {
+        const r = 42 * s;
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * Math.PI) / 3;
+          pts.push(`${(cx + r * Math.cos(ang)).toFixed(1)},${(cy + r * Math.sin(ang)).toFixed(1)}`);
+        }
+        shapeSvg = `<polygon points="${pts.join(' ')}" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="3" stroke-linejoin="round"/>`;
+      } else if (shapeType === "trapezium") {
+        const topW = 22 * s;
+        const botW = 42 * s;
+        const hh = 30 * s;
+        const pts = `${(cx - topW).toFixed(1)},${(cy - hh).toFixed(1)} ${(cx + topW).toFixed(1)},${(cy - hh).toFixed(1)} ${(cx + botW).toFixed(1)},${(cy + hh).toFixed(1)} ${(cx - botW).toFixed(1)},${(cy + hh).toFixed(1)}`;
+        shapeSvg = `<polygon points="${pts}" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="3" stroke-linejoin="round"/>`;
+      } else if (shapeType === "ellipse") {
+        const rx = 44 * s;
+        const ry = 25 * s;
+        shapeSvg = `<ellipse cx="${cx}" cy="${cy}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(-18 ${cx} ${cy})" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="3"/>`;
+      } else {
+        // circle
+        const r = 42 * s;
+        shapeSvg = `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="rgba(225,29,72,0.22)" stroke="#e11d48" stroke-width="3"/>`;
+      }
+
+      svg.innerHTML = shapeSvg;
+    }
+
+    function initThreeLab() {
+      const container = document.getElementById('threeLabContainer');
+      if (!container || typeof THREE === 'undefined') return;
+
+      threeScene = new THREE.Scene();
+      threeScene.background = new THREE.Color(0x0f172a);
+
+      const width = container.clientWidth || 420;
+      const height = container.clientHeight || 315;
+
+      threeCamera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      threeCamera.position.set(0, 0.4, 5.2);
+      threeCamera.lookAt(0, 0, 0);
+
+      threeRenderer = new THREE.WebGLRenderer({ antialias: true });
+      threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      threeRenderer.setSize(width, height);
+      container.innerHTML = "";
+      container.appendChild(threeRenderer.domElement);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+      threeScene.add(ambient);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight1.position.set(4, 6, 5);
+      threeScene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.45);
+      dirLight2.position.set(-4, -3, -4);
+      threeScene.add(dirLight2);
+
+      labRootGroup = new THREE.Group();
+      labRootGroup.rotation.set(targetRotX, targetRotY, 0);
+      threeScene.add(labRootGroup);
+
+      labSolidGroup = new THREE.Group();
+      labSliceGroup = new THREE.Group();
+      labRootGroup.add(labSolidGroup);
+      labRootGroup.add(labSliceGroup);
+
+      // Pointer drag rotation
+      container.addEventListener('pointerdown', (e) => {
+        isDraggingThree = true;
+        prevPointerX = e.clientX;
+        prevPointerY = e.clientY;
+        container.setPointerCapture(e.pointerId);
+      });
+
+      container.addEventListener('pointermove', (e) => {
+        if (!isDraggingThree) return;
+        const dx = e.clientX - prevPointerX;
+        const dy = e.clientY - prevPointerY;
+        prevPointerX = e.clientX;
+        prevPointerY = e.clientY;
+        targetRotY += dx * 0.011;
+        targetRotX = Math.max(-1.25, Math.min(1.25, targetRotX + dy * 0.011));
+      });
+
+      container.addEventListener('pointerup', () => { isDraggingThree = false; });
+      container.addEventListener('pointercancel', () => { isDraggingThree = false; });
+
+      window.addEventListener('resize', resizeThreeLab);
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => resizeThreeLab());
+        ro.observe(container);
+      }
+
+      updateLabSceneAndExplanation();
+      animateThreeLab();
+    }
+
+    function resizeThreeLab() {
+      const container = document.getElementById('threeLabContainer');
+      if (!container || !threeRenderer || !threeCamera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        threeCamera.aspect = w / h;
+        threeCamera.updateProjectionMatrix();
+        threeRenderer.setSize(w, h);
+      }
+    }
+
+    function animateThreeLab() {
+      labAnimFrameId = requestAnimationFrame(animateThreeLab);
+      if (!labRootGroup || !threeRenderer || !threeScene || !threeCamera) return;
+
+      if (!isDraggingThree) {
+        targetRotY += 0.003;
+      }
+      labRootGroup.rotation.x += (targetRotX - labRootGroup.rotation.x) * 0.14;
+      labRootGroup.rotation.y += (targetRotY - labRootGroup.rotation.y) * 0.14;
+
+      threeRenderer.render(threeScene, threeCamera);
+    }
+
+    function clearThreeGroup(group) {
+      if (!group) return;
+      while (group.children.length > 0) {
+        const obj = group.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+        group.remove(obj);
+      }
+    }
+
+    function buildCrossSectionCapGeometry(shapeType, scale) {
+      const s = Math.max(0.2, scale);
+      if (shapeType === "circle" || shapeType === "ellipse") {
+        const geom = new THREE.CircleGeometry(1.12 * s, 40);
+        if (shapeType === "ellipse") {
+          geom.scale(1.16, 0.88, 1);
+        }
+        return geom;
+      }
+      if (shapeType === "triangle") {
+        return new THREE.CircleGeometry(1.16 * s, 3);
+      }
+      if (shapeType === "square") {
+        return new THREE.PlaneGeometry(1.75 * s, 1.75 * s);
+      }
+      if (shapeType === "rectangle") {
+        return new THREE.PlaneGeometry(1.65 * s, 2.15);
+      }
+      if (shapeType === "hexagon") {
+        return new THREE.CircleGeometry(1.14 * s, 6);
+      }
+      if (shapeType === "trapezium") {
+        const shape = new THREE.Shape();
+        const topW = 0.45 * s;
+        const botW = 0.92 * s;
+        const hh = 0.95;
+        shape.moveTo(-topW, hh);
+        shape.lineTo(topW, hh);
+        shape.lineTo(botW, -hh);
+        shape.lineTo(-botW, -hh);
+        shape.closePath();
+        return new THREE.ShapeGeometry(shape);
+      }
+      return new THREE.CircleGeometry(1.05 * s, 32);
+    }
+
+    function updateLabSceneAndExplanation() {
+      const solidDef = LAB_SOLIDS.find(s => s.id === state.labSolid) || LAB_SOLIDS[0];
+      const result = getCrossSectionResult(state.labSolid, state.labCutDir, state.labSliceOffset);
+
+      // Update UI badges & 2D preview
+      const catBadge = document.getElementById('labSolidCategoryBadge');
+      if (catBadge) {
+        catBadge.textContent = solidDef.badge;
+        catBadge.className = `absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider shadow ${solidDef.badgeCls}`;
+      }
+      const titleEl = document.getElementById('labResultShapeTitle');
+      if (titleEl) titleEl.textContent = result.shapeName;
+      const reasonEl = document.getElementById('labResultReason');
+      if (reasonEl) reasonEl.innerHTML = result.reason;
+
+      render2dCrossSectionSvg(result.shapeType, result.scale);
+
+      // Update 3D scene if initialized
+      if (!labSolidGroup || !labSliceGroup || typeof THREE === 'undefined') return;
+
+      clearThreeGroup(labSolidGroup);
+      clearThreeGroup(labSliceGroup);
+
+      // 1. Build 3D Solid Mesh + Edges
+      let geom = null;
+      let rotYOffset = 0;
+
+      if (state.labSolid === "tri_prism") {
+        geom = new THREE.CylinderGeometry(1.15, 1.15, 2.2, 3);
+      } else if (state.labSolid === "cuboid") {
+        geom = new THREE.BoxGeometry(1.75, 2.2, 1.35);
+      } else if (state.labSolid === "hex_prism") {
+        geom = new THREE.CylinderGeometry(1.15, 1.15, 2.2, 6);
+      } else if (state.labSolid === "sq_pyramid") {
+        geom = new THREE.ConeGeometry(1.28, 2.2, 4);
+        rotYOffset = Math.PI / 4;
+      } else if (state.labSolid === "tri_pyramid") {
+        geom = new THREE.ConeGeometry(1.28, 2.2, 3);
+      } else if (state.labSolid === "sphere") {
+        geom = new THREE.SphereGeometry(1.18, 36, 28);
+      } else {
+        geom = new THREE.CylinderGeometry(1.08, 1.08, 2.2, 36);
+      }
+
+      const solidMat = new THREE.MeshStandardMaterial({
+        color: solidDef.color,
+        transparent: true,
+        opacity: 0.36,
+        roughness: 0.25,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const solidMesh = new THREE.Mesh(geom, solidMat);
+      solidMesh.rotation.y = rotYOffset;
+      labSolidGroup.add(solidMesh);
+
+      // Crisp edge lines for polyhedra (and top/bottom rims for cylinder)
+      if (state.labSolid !== "sphere") {
+        const edgesGeom = new THREE.EdgesGeometry(geom, 24);
+        const edgesMat = new THREE.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.85 });
+        const lineSegs = new THREE.LineSegments(edgesGeom, edgesMat);
+        lineSegs.rotation.y = rotYOffset;
+        labSolidGroup.add(lineSegs);
+      } else {
+        // Subtle equator ring for sphere depth perception
+        const ringGeom = new THREE.RingGeometry(1.175, 1.185, 48);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x99f6e4, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
+        const ringMesh = new THREE.Mesh(ringGeom, ringMat);
+        ringMesh.rotation.x = Math.PI / 2;
+        labSolidGroup.add(ringMesh);
+      }
+
+      // 2. Build Cutting Plane + Glowing Crimson Cross-Section Face
+      const offsetNorm = state.labSliceOffset / 100;
+      const planeGeom = new THREE.PlaneGeometry(3.15, 3.15);
+      const planeMat = new THREE.MeshBasicMaterial({
+        color: 0xf43f5e,
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const planeMesh = new THREE.Mesh(planeGeom, planeMat);
+
+      const planeBorderGeom = new THREE.EdgesGeometry(planeGeom);
+      const planeBorderMat = new THREE.LineBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.7 });
+      const planeBorder = new THREE.LineSegments(planeBorderGeom, planeBorderMat);
+      planeMesh.add(planeBorder);
+
+      // Highlighted 2D Cross-Section Cap
+      const capGeom = buildCrossSectionCapGeometry(result.shapeType, result.scale);
+      const capMat = new THREE.MeshBasicMaterial({
+        color: 0xe11d48,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      });
+      const capMesh = new THREE.Mesh(capGeom, capMat);
+      capMesh.position.z = 0.005;
+
+      const capEdgesGeom = new THREE.EdgesGeometry(capGeom);
+      const capEdgesMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+      capMesh.add(new THREE.LineSegments(capEdgesGeom, capEdgesMat));
+
+      planeMesh.add(capMesh);
+
+      if (state.labCutDir === "horizontal") {
+        planeMesh.rotation.x = -Math.PI / 2;
+        planeMesh.position.y = offsetNorm * 1.45;
+      } else if (state.labCutDir === "vertical") {
+        planeMesh.rotation.y = Math.PI / 2;
+        planeMesh.position.x = offsetNorm * 1.35;
+      } else {
+        // Slanted cut
+        planeMesh.rotation.x = -Math.PI / 2 + 0.48;
+        planeMesh.rotation.z = 0.22;
+        planeMesh.position.y = offsetNorm * 1.1;
+      }
+
+      labSliceGroup.add(planeMesh);
+    }
+
+    // 3 Concept-Check Gatekeepers (Bilingual English + Traditional Chinese)
+    const GATE_QUESTIONS = [
+      {
+        q: "1. What is the difference between a Polyhedron (多面體) and a Non-Polyhedron (非多面體)?",
+        options: [
+          "Polyhedron has ONLY flat faces (只有平面); Non-polyhedron has curved surface(s) (含有曲面)",
+          "Polyhedron is always round like a ball (多面體總是圓形的)"
+        ],
+        correct: 0,
+        misconception: "Polyhedra vs Non-Polyhedra",
+        explain: "Correct! Polyhedra (prisms & pyramids) have flat faces only. 答對了！多面體（角柱和角錐）只有平面，非多面體（如球體）含有曲面。"
+      },
+      {
+        q: "2. When we slice parallel to the base (平行底面切), what happens to a Prism (角柱) vs a Pyramid (角錐)?",
+        options: [
+          "Prism stays the SAME size (大小不變); Pyramid gets SMALLER near the top (愈近頂點愈小)",
+          "Both prisms and pyramids stay the exact same size (兩者大小都不變)"
+        ],
+        correct: 0,
+        misconception: "Prism vs Pyramid Cross-Section",
+        explain: "Spot on! Prisms have uniform cross-sections, while pyramids taper to a point. 答對了！角柱有均勻截面（大小不變），而角錐愈近頂點愈小。"
+      },
+      {
+        q: "3. If you make a slanted cut (斜切) through a Sphere (球體), what shape is the cross-section?",
+        options: [
+          "An oval 橢圓形",
+          "A circle 圓形 — slicing a sphere in ANY direction ALWAYS gives a circle (任何方向切永遠是圓形)!"
+        ],
+        correct: 1,
+        misconception: "Sphere Cross-Section",
+        explain: "Great job! Every flat cut through a sphere gives a circle. 做得好！無論從哪個方向切球體，截面永遠都是圓形！"
+      }
+    ];
+
+    function initGatekeepers() {
+      const container = document.getElementById('gatekeeperList');
+      if (!container) return;
+      container.innerHTML = "";
+      GATE_QUESTIONS.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = "p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5";
+        card.innerHTML = `
+          <div class="font-bold text-sm sm:text-base text-slate-900">${item.q}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${item.options.map((opt, oIdx) => `
+              <button type="button" id="gateBtn_${idx}_${oIdx}" onclick="answerGatekeeper(${idx}, ${oIdx})"
+                class="text-left px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 hover:border-indigo-400 text-xs sm:text-sm font-medium text-slate-700 transition">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="gateMsg_${idx}" class="hidden text-xs font-semibold pt-1"></div>
+        `;
+        container.appendChild(card);
+      });
+      updateGateProgressUI();
+    }
+
+    window.answerGatekeeper = function (qIdx, optIdx) {
+      const item = GATE_QUESTIONS[qIdx];
+      const msgEl = document.getElementById(`gateMsg_${qIdx}`);
+      msgEl.classList.remove('hidden');
+
+      if (optIdx === item.correct) {
+        state.gateSolved[qIdx] = true;
+        msgEl.className = "text-xs font-bold text-emerald-700 pt-1";
+        msgEl.textContent = "✓ " + item.explain;
+        document.getElementById(`gateBtn_${qIdx}_${optIdx}`).className =
+          "text-left px-3.5 py-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-500 text-xs sm:text-sm font-bold text-emerald-900";
+      } else {
+        state.misconceptions.add(item.misconception);
+        msgEl.className = "text-xs font-bold text-rose-600 pt-1";
+        msgEl.textContent = "✗ Try again! Check the 4 bilingual concept cards above. 再試一次！請參考上方的中英對照概念卡。";
+        document.getElementById(`gateBtn_${qIdx}_${optIdx}`).className =
+          "text-left px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-400 text-xs sm:text-sm font-medium text-rose-800";
+      }
+      updateGateProgressUI();
+    };
+
+    function updateGateProgressUI() {
+      const solvedCount = state.gateSolved.filter(Boolean).length;
+      document.getElementById('gateProgressBadge').textContent = `${solvedCount} / 3 Solved`;
+      const btn = document.getElementById('btnStartRound1');
+      if (solvedCount === 3) {
+        state.conceptLabDone = true;
+        btn.disabled = false;
+        btn.className = "px-6 py-3.5 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-200 cursor-pointer transition flex items-center gap-2";
+      } else {
+        btn.disabled = true;
+        btn.className = "px-6 py-3.5 rounded-xl font-bold text-sm sm:text-base bg-slate-300 text-slate-500 cursor-not-allowed transition flex items-center gap-2";
+      }
+    }
+
+    window.startRound1 = function () {
+      persistStudentProgress();
+      navigatePhase(2);
+    };
+
+    // ===========================================================
+    // 5. ISOMETRIC SVG 3D SOLID + SLICE RENDERER FOR QUESTIONS
+    // ===========================================================
+    function draw3dSliceQuestionSvg(svgEl, type) {
+      let art = "";
+      if (type === "tri_prism_horiz") {
+        art = `
+          <!-- Triangular Prism with Horizontal Slice -->
+          <polygon points="120,28 55,85 185,85" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="55,85 185,85 185,175 55,175" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <line x1="120" y1="28" x2="120" y2="118" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <line x1="55" y1="175" x2="120" y2="118" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <line x1="185" y1="175" x2="120" y2="118" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <!-- Red Cutting Plane & Cross Section -->
+          <polygon points="30,115 210,115 195,148 15,148" fill="rgba(244,63,94,0.18)" stroke="#f43f5e" stroke-width="1.5"/>
+          <polygon points="120,73 55,130 185,130" fill="rgba(225,29,72,0.38)" stroke="#e11d48" stroke-width="2.8" stroke-linejoin="round"/>
+        `;
+      } else if (type === "tri_prism_vert") {
+        art = `
+          <!-- Triangular Prism with Vertical Slice -->
+          <polygon points="120,32 50,86 190,86" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="50,86 190,86 190,178 50,178" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- Vertical Rectangular Cross Section -->
+          <rect x="85" y="59" width="70" height="92" fill="rgba(225,29,72,0.35)" stroke="#e11d48" stroke-width="2.8"/>
+          <line x1="85" y1="35" x2="85" y2="195" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <line x1="155" y1="35" x2="155" y2="195" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="4 3"/>
+        `;
+      } else if (type === "cuboid_horiz") {
+        art = `
+          <!-- Rectangular Prism (Cuboid) with Horizontal Slice -->
+          <polygon points="75,40 195,40 165,75 45,75" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="45,75 165,75 165,175 45,175" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="165,75 195,40 195,140 165,175" fill="#bae6fd" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- Red Horizontal Cross Section -->
+          <polygon points="22,110 218,110 196,142 18,142" fill="rgba(244,63,94,0.15)" stroke="#f43f5e" stroke-width="1.4"/>
+          <polygon points="75,90 195,90 165,125 45,125" fill="rgba(225,29,72,0.38)" stroke="#e11d48" stroke-width="2.8" stroke-linejoin="round"/>
+        `;
+      } else if (type === "hex_prism_horiz") {
+        art = `
+          <!-- Hexagonal Prism with Horizontal Slice -->
+          <polygon points="85,34 155,34 185,56 155,78 85,78 55,56" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <polyline points="55,56 55,156 85,178 155,178 185,156 185,56" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>
+          <line x1="85" y1="78" x2="85" y2="178" stroke="#0284c7" stroke-width="2"/>
+          <line x1="155" y1="78" x2="155" y2="178" stroke="#0284c7" stroke-width="2"/>
+          <!-- Red Hexagonal Cross Section -->
+          <polygon points="85,84 155,84 185,106 155,128 85,128 55,106" fill="rgba(225,29,72,0.38)" stroke="#e11d48" stroke-width="2.8" stroke-linejoin="round"/>
+        `;
+      } else if (type === "sq_pyramid_horiz") {
+        art = `
+          <!-- Square Pyramid with Horizontal Slice -->
+          <polygon points="75,140 195,140 165,178 45,178" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="120" y1="32" x2="45" y2="178" stroke="#d97706" stroke-width="2.2"/>
+          <line x1="120" y1="32" x2="165" y2="178" stroke="#d97706" stroke-width="2.2"/>
+          <line x1="120" y1="32" x2="195" y2="140" stroke="#d97706" stroke-width="2.2"/>
+          <line x1="120" y1="32" x2="75" y2="140" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <!-- Smaller Square Cross Section -->
+          <polygon points="97,86 157,86 142,105 82,105" fill="rgba(225,29,72,0.4)" stroke="#e11d48" stroke-width="2.8" stroke-linejoin="round"/>
+        `;
+      } else if (type === "sq_pyramid_apex") {
+        art = `
+          <!-- Square Pyramid with Vertical Cut through Apex -->
+          <polygon points="75,140 195,140 165,178 45,178" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="120" y1="32" x2="45" y2="178" stroke="#d97706" stroke-width="2.2"/>
+          <line x1="120" y1="32" x2="165" y2="178" stroke="#d97706" stroke-width="2.2"/>
+          <line x1="120" y1="32" x2="195" y2="140" stroke="#d97706" stroke-width="2.2"/>
+          <!-- Vertical Triangular Cross Section through Apex -->
+          <polygon points="120,32 60,159 180,159" fill="rgba(225,29,72,0.38)" stroke="#e11d48" stroke-width="2.8" stroke-linejoin="round"/>
+        `;
+      } else if (type === "sphere_any") {
+        art = `
+          <!-- Sphere with Slanted/Horizontal Cut -->
+          <circle cx="120" cy="120" r="76" fill="#ccfbf1" fill-opacity="0.65" stroke="#0d9488" stroke-width="2.4"/>
+          <ellipse cx="120" cy="112" rx="74" ry="22" transform="rotate(-18 120 112)" fill="rgba(225,29,72,0.35)" stroke="#e11d48" stroke-width="2.8"/>
+          <path d="M 52 134 A 74 22 -18 0 0 188 90" fill="none" stroke="#e11d48" stroke-width="2.8"/>
+        `;
+      } else if (type === "cylinder_horiz") {
+        art = `
+          <!-- Cylinder with Horizontal Cut -->
+          <ellipse cx="120" cy="52" rx="54" ry="18" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2.2"/>
+          <line x1="66" y1="52" x2="66" y2="172" stroke="#7c3aed" stroke-width="2.2"/>
+          <line x1="174" y1="52" x2="174" y2="172" stroke="#7c3aed" stroke-width="2.2"/>
+          <path d="M 66 172 A 54 18 0 0 0 174 172" fill="none" stroke="#7c3aed" stroke-width="2.2"/>
+          <path d="M 66 172 A 54 18 0 0 1 174 172" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <!-- Red Circular Cross Section -->
+          <ellipse cx="120" cy="112" rx="54" ry="18" fill="rgba(225,29,72,0.38)" stroke="#e11d48" stroke-width="2.8"/>
+        `;
+      }
+
+      svgEl.innerHTML = `
+        <rect x="4" y="4" width="232" height="232" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+        ${art}
+      `;
+    }
+
+    function getMiniShapeIcon(shapeId) {
+      if (shapeId === "Circle") {
+        return `<svg class="w-6 h-6 text-rose-600 shrink-0" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="rgba(225,29,72,0.16)" stroke="currentColor" stroke-width="2"/></svg>`;
+      }
+      if (shapeId === "Triangle") {
+        return `<svg class="w-6 h-6 text-rose-600 shrink-0" viewBox="0 0 24 24"><polygon points="12,4 20,19 4,19" fill="rgba(225,29,72,0.16)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+      }
+      if (shapeId === "Square") {
+        return `<svg class="w-6 h-6 text-rose-600 shrink-0" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="rgba(225,29,72,0.16)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+      }
+      if (shapeId === "Rectangle") {
+        return `<svg class="w-6 h-6 text-rose-600 shrink-0" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" fill="rgba(225,29,72,0.16)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+      }
+      if (shapeId === "Hexagon") {
+        return `<svg class="w-6 h-6 text-rose-600 shrink-0" viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" fill="rgba(225,29,72,0.16)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+      }
+      return `<svg class="w-6 h-6 text-rose-600 shrink-0" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5.5" fill="rgba(225,29,72,0.16)" stroke="currentColor" stroke-width="2"/></svg>`;
+    }
+
+    // ===========================================================
+    // 6. STAGE 2: ROUND 1 — VISUAL CROSS-SECTION CHALLENGE
+    // ===========================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generateRound1Questions() {
+      const pool = [
+        {
+          diagram: "tri_prism_horiz",
+          solidTag: "Polyhedron · Prism",
+          prompt: "A triangular prism is sliced parallel to its triangular base. What shape is the cross-section?",
+          options: ["Triangle", "Rectangle", "Circle", "Square"],
+          correct: "Triangle",
+          tag: "Prism Parallel Cut",
+          explain: "A triangular prism has a uniform triangular cross-section. Cutting parallel to its base always produces a Triangle identical in shape and size to the base!"
+        },
+        {
+          diagram: "tri_prism_vert",
+          solidTag: "Polyhedron · Prism",
+          prompt: "A triangular prism is sliced vertically (perpendicular to its base). What shape is the cross-section?",
+          options: ["Rectangle", "Triangle", "Circle", "Hexagon"],
+          correct: "Rectangle",
+          tag: "Prism Perpendicular Cut",
+          explain: "When you cut ANY prism perpendicular (vertically) to its base, the knife cuts straight down its rectangular side faces to form a Rectangle!"
+        },
+        {
+          diagram: "sq_pyramid_horiz",
+          solidTag: "Polyhedron · Pyramid",
+          prompt: "A square pyramid is sliced horizontally (parallel to its square base). What shape is the cross-section?",
+          options: ["Square", "Triangle", "Circle", "Hexagon"],
+          correct: "Square",
+          tag: "Pyramid Parallel Cut",
+          explain: "A square pyramid has a square base. Cutting parallel to its base gives a Square (same shape as the base, just smaller because it is closer to the apex)!"
+        },
+        {
+          diagram: "sq_pyramid_apex",
+          solidTag: "Polyhedron · Pyramid",
+          prompt: "A square pyramid is sliced vertically straight through its top apex. What shape is the cross-section?",
+          options: ["Triangle", "Square", "Rectangle", "Circle"],
+          correct: "Triangle",
+          tag: "Pyramid Vertical Apex Cut",
+          explain: "Slicing a pyramid vertically through its apex cuts down two slanted side faces and across the base, always forming a Triangle!"
+        },
+        {
+          diagram: "sphere_any",
+          solidTag: "Non-Polyhedron · Sphere",
+          prompt: "A sphere is sliced diagonally with a flat knife. What shape is the cross-section?",
+          options: ["Circle", "Oval", "Triangle", "Square"],
+          correct: "Circle",
+          tag: "Sphere Cross-Section",
+          explain: "A sphere is a non-polyhedron that is perfectly round in every direction. Slicing a sphere at ANY angle (flat, vertical, or slanted) ALWAYS gives a Circle!"
+        },
+        {
+          diagram: "hex_prism_horiz",
+          solidTag: "Polyhedron · Prism",
+          prompt: "A hexagonal prism is sliced parallel to its 6-sided base. What shape is the cross-section?",
+          options: ["Hexagon", "Rectangle", "Square", "Circle"],
+          correct: "Hexagon",
+          tag: "Prism Parallel Cut",
+          explain: "Because a hexagonal prism has a uniform 6-sided cross-section, cutting parallel to its base produces a Hexagon identical to the base!"
+        },
+        {
+          diagram: "cuboid_horiz",
+          solidTag: "Polyhedron · Prism",
+          prompt: "A cuboid (rectangular prism) is sliced parallel to its rectangular base. What shape is the cross-section?",
+          options: ["Rectangle", "Triangle", "Circle", "Hexagon"],
+          correct: "Rectangle",
+          tag: "Prism Parallel Cut",
+          explain: "A cuboid is a rectangular prism. Cutting parallel to its rectangular base gives a uniform cross-section: a Rectangle of the exact same size!"
+        },
+        {
+          diagram: "cylinder_horiz",
+          solidTag: "Non-Polyhedron",
+          prompt: "A cylinder is sliced parallel to its circular base. What shape is the cross-section?",
+          options: ["Circle", "Rectangle", "Triangle", "Square"],
+          correct: "Circle",
+          tag: "Non-Polyhedron Cross-Section",
+          explain: "A cylinder is a non-polyhedron with two flat circular bases. Cutting parallel to its base gives a Circle of the exact same size!"
+        }
+      ];
+      return shuffleArray(pool).slice(0, 6);
+    }
+
+    function renderR1Question() {
+      const q = state.r1Questions[state.r1Index];
+      state.r1Locked = false;
+
+      document.getElementById('r1QNum').textContent = state.r1Index + 1;
+      document.getElementById('r1ScoreLive').textContent = state.r1Score;
+      document.getElementById('r1SolidTag').textContent = q.solidTag;
+      document.getElementById('r1PromptText').textContent = q.prompt;
+      document.getElementById('r1Feedback').classList.add('hidden');
+      document.getElementById('r1NextBtn').classList.add('hidden');
+
+      draw3dSliceQuestionSvg(document.getElementById('r1Svg'), q.diagram);
+
+      const grid = document.getElementById('r1OptionsGrid');
+      grid.innerHTML = q.options.map(opt => `
+        <button type="button" onclick="submitR1Answer('${opt}')" id="r1Opt_${opt}"
+          class="p-3 rounded-xl border border-slate-300 bg-white hover:border-indigo-500 hover:bg-indigo-50/40 flex items-center gap-2.5 text-left transition">
+          ${getMiniShapeIcon(opt)}
+          <span class="font-bold text-xs sm:text-sm text-slate-900">${opt}</span>
+        </button>
+      `).join('');
+    }
+
+    window.submitR1Answer = function (selectedOpt) {
+      if (state.r1Locked) return;
+      state.r1Locked = true;
+      state.r1Answered += 1;
+
+      const q = state.r1Questions[state.r1Index];
+      const isCorrect = selectedOpt === q.correct;
+      const fb = document.getElementById('r1Feedback');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        state.r1Score += 1;
+        document.getElementById('r1ScoreLive').textContent = state.r1Score;
+        document.getElementById(`r1Opt_${selectedOpt}`).className =
+          "p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-center gap-2.5 text-left";
+        fb.className = "rounded-2xl p-4 border border-emerald-200 bg-emerald-50 text-emerald-900 text-sm leading-relaxed";
+        fb.innerHTML = `<strong>✓ Correct!</strong> ${q.explain}`;
+      } else {
+        state.misconceptions.add(q.tag);
+        state.missedDetails.push(`Round 1: ${q.explain}`);
+        document.getElementById(`r1Opt_${selectedOpt}`).className =
+          "p-3 rounded-xl border-2 border-rose-500 bg-rose-50 flex items-center gap-2.5 text-left";
+        document.getElementById(`r1Opt_${q.correct}`).className =
+          "p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-center gap-2.5 text-left";
+        fb.className = "rounded-2xl p-4 border border-rose-200 bg-rose-50 text-rose-900 text-sm leading-relaxed";
+        fb.innerHTML = `<strong>✗ Not quite (Answer: ${q.correct}).</strong><br/><strong>Why?</strong> ${q.explain}`;
+      }
+
+      const nextBtn = document.getElementById('r1NextBtn');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = state.r1Index < 5 ? "Next Question →" : "Continue to Stage 3: Solid Rules →";
+      persistStudentProgress();
+    };
+
+    window.nextR1Question = function () {
+      if (state.r1Index < 5) {
+        state.r1Index += 1;
+        renderR1Question();
+      } else {
+        navigatePhase(3);
+      }
+    };
+
+    // ===========================================================
+    // 7. STAGE 3: ROUND 2 — POLYHEDRA, PRISMS, PYRAMIDS & SPHERES
+    // ===========================================================
+    function generateRound2Questions() {
+      const pool = [
+        {
+          diagram: "cuboid_horiz",
+          conceptTag: "Polyhedra vs. Non-Polyhedra",
+          prompt: "Can slicing a polyhedron (such as a cube or pyramid) with a flat knife ever produce a Circle?",
+          options: [
+            "No — polyhedra have only flat faces, so every cross-section has straight sides",
+            "Yes — if you cut near the corner of a cube"
+          ],
+          correctIdx: 0,
+          tag: "Polyhedra vs Non-Polyhedra",
+          explain: "A polyhedron is bounded ONLY by flat polygons. Where a flat knife meets flat faces, it always draws straight line segments—never curves or circles!"
+        },
+        {
+          diagram: "sq_pyramid_horiz",
+          conceptTag: "Pyramid Cross-Section Size",
+          prompt: "A square pyramid is cut twice parallel to its base: Cut A is near the bottom, and Cut B is near the top apex. How do the two cross-sections compare?",
+          options: [
+            "Both are squares, and Cut B (near the top) is smaller than Cut A",
+            "Both are squares of the exact same size"
+          ],
+          correctIdx: 0,
+          tag: "Pyramid Parallel Cut",
+          explain: "Unlike a prism (which has a uniform cross-section), a pyramid tapers inward toward its apex. Parallel slices keep the same shape (Square) but get smaller near the top!"
+        },
+        {
+          diagram: "sphere_any",
+          conceptTag: "Sphere Cross-Section",
+          prompt: "Which statement about a Sphere (non-polyhedron) is TRUE?",
+          options: [
+            "Any flat slice through a sphere—horizontal, vertical, or slanted—always produces a Circle",
+            "Only a cut passing through the exact center gives a circle"
+          ],
+          correctIdx: 0,
+          tag: "Sphere Cross-Section",
+          explain: "Every flat slice through a sphere produces a Circle! Cutting through the center gives the largest circle, while cutting off-center gives a smaller circle."
+        },
+        {
+          diagram: "tri_prism_horiz",
+          conceptTag: "Prism Uniform Cross-Section",
+          prompt: "Why is a prism described as having a 'uniform cross-section'?",
+          options: [
+            "Every slice parallel to its base has the exact same shape and size as the base",
+            "Every slice in any direction is a circle"
+          ],
+          correctIdx: 0,
+          tag: "Prism Parallel Cut",
+          explain: "A prism has two identical parallel bases connected by straight side edges. Therefore, slicing parallel to the base anywhere along its height gives the exact same polygon!"
+        },
+        {
+          diagram: "sq_pyramid_apex",
+          conceptTag: "Prism vs. Pyramid Vertical Cut",
+          prompt: "If you cut a rectangular prism vertically (perpendicular to its base), you get a Rectangle. What do you get if you cut a square pyramid vertically through its apex?",
+          options: [
+            "A Triangle",
+            "Also a Rectangle"
+          ],
+          correctIdx: 0,
+          tag: "Pyramid Vertical Apex Cut",
+          explain: "A pyramid's side faces meet at a single top point (apex) instead of parallel edges, so cutting vertically through the apex forms a Triangle!"
+        },
+        {
+          diagram: "cylinder_horiz",
+          conceptTag: "Non-Polyhedra Properties",
+          prompt: "Why are a Sphere and a Cylinder both classified as Non-Polyhedra?",
+          options: [
+            "Because they have curved surfaces (not all faces are flat polygons)",
+            "Because they do not have any cross-sections"
+          ],
+          correctIdx: 0,
+          tag: "Polyhedra vs Non-Polyhedra",
+          explain: "Any 3D solid with a curved surface—such as a sphere, cylinder, or cone—is a Non-Polyhedron. That curved surface is why slicing them can produce curved shapes like circles!"
+        }
+      ];
+      return shuffleArray(pool).slice(0, 6);
+    }
+
+    function renderR2Question() {
+      const q = state.r2Questions[state.r2Index];
+      state.r2Locked = false;
+
+      document.getElementById('r2QNum').textContent = state.r2Index + 1;
+      document.getElementById('r2ScoreLive').textContent = state.r2Score;
+      document.getElementById('r2ConceptTag').textContent = q.conceptTag;
+      document.getElementById('r2PromptText').textContent = q.prompt;
+      document.getElementById('r2Feedback').classList.add('hidden');
+      document.getElementById('r2NextBtn').classList.add('hidden');
+
+      draw3dSliceQuestionSvg(document.getElementById('r2Svg'), q.diagram);
+
+      const list = document.getElementById('r2OptionsList');
+      list.innerHTML = q.options.map((opt, idx) => `
+        <button type="button" onclick="submitR2Answer(${idx})" id="r2Opt_${idx}"
+          class="w-full p-3.5 rounded-xl border border-slate-300 bg-white hover:border-indigo-500 hover:bg-indigo-50/40 text-left text-xs sm:text-sm font-semibold text-slate-800 transition leading-snug">
+          ${opt}
+        </button>
+      `).join('');
+    }
+
+    window.submitR2Answer = function (selectedIdx) {
+      if (state.r2Locked) return;
+      state.r2Locked = true;
+      state.r2Answered += 1;
+
+      const q = state.r2Questions[state.r2Index];
+      const isCorrect = selectedIdx === q.correctIdx;
+      const fb = document.getElementById('r2Feedback');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        state.r2Score += 1;
+        document.getElementById('r2ScoreLive').textContent = state.r2Score;
+        document.getElementById(`r2Opt_${selectedIdx}`).className =
+          "w-full p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left text-xs sm:text-sm font-bold text-emerald-900 leading-snug";
+        fb.className = "rounded-2xl p-4 border border-emerald-200 bg-emerald-50 text-emerald-900 text-sm leading-relaxed";
+        fb.innerHTML = `<strong>✓ Spot on!</strong> ${q.explain}`;
+      } else {
+        state.misconceptions.add(q.tag);
+        state.missedDetails.push(`Round 2 (${q.conceptTag}): ${q.explain}`);
+        document.getElementById(`r2Opt_${selectedIdx}`).className =
+          "w-full p-3.5 rounded-xl border-2 border-rose-500 bg-rose-50 text-left text-xs sm:text-sm font-semibold text-rose-900 leading-snug";
+        document.getElementById(`r2Opt_${q.correctIdx}`).className =
+          "w-full p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left text-xs sm:text-sm font-bold text-emerald-900 leading-snug";
+        fb.className = "rounded-2xl p-4 border border-rose-200 bg-rose-50 text-rose-900 text-sm leading-relaxed";
+        fb.innerHTML = `<strong>✗ Good try! Here is the key concept:</strong><br/>${q.explain}`;
+      }
+
+      const nextBtn = document.getElementById('r2NextBtn');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = state.r2Index < 5 ? "Next Question →" : "Finish & View Report Card 🎉";
+      persistStudentProgress();
+    };
+
+    window.nextR2Question = function () {
+      if (state.r2Index < 5) {
+        state.r2Index += 1;
+        renderR2Question();
+      } else {
+        finishAllRounds();
+      }
+    };
+
+    // ===========================================================
+    // 8. SUMMARY REPORT CARD
+    // ===========================================================
+    function finishAllRounds() {
+      state.completedAll = true;
+      persistStudentProgress();
+
+      hideAllViews();
+      document.getElementById('stepperWrapper').classList.add('hidden');
+      document.getElementById('viewSummary').classList.remove('hidden');
+
+      const totalScore = state.r1Score + state.r2Score;
+      const accuracy = Math.round((totalScore / 12) * 100);
+      const elapsedSec = Math.max(1, Math.round((Date.now() - state.startTimeMs) / 1000) + state.priorTimeSpentSec);
+      const mins = Math.floor(elapsedSec / 60);
+      const secs = elapsedSec % 60;
+
+      document.getElementById('sumStudentId').textContent = state.studentId;
+      document.getElementById('sumTimeSpent').textContent = `${mins}m ${secs}s`;
+      document.getElementById('sumTotalScore').textContent = totalScore;
+      document.getElementById('sumAccuracy').textContent = accuracy;
+      document.getElementById('sumR1Score').textContent = state.r1Score;
+      document.getElementById('sumR2Score').textContent = state.r2Score;
+
+      document.getElementById('barR1Text').textContent = `${state.r1Score} / 6`;
+      document.getElementById('barR1Fill').style.width = `${Math.round((state.r1Score / 6) * 100)}%`;
+
+      document.getElementById('barR2Text').textContent = `${state.r2Score} / 6`;
+      document.getElementById('barR2Fill').style.width = `${Math.round((state.r2Score / 6) * 100)}%`;
+
+      document.getElementById('summarySyncBadge').textContent = isCloudConnected
+        ? "Synced to Teacher's Firebase Cloud"
+        : "Saved to Local Device Backup";
+
+      const reviewBox = document.getElementById('weakConceptCards');
+      if (state.missedDetails.length === 0) {
+        reviewBox.innerHTML = `
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">
+            🌟 Flawless performance! You clearly understand cross-sections of polyhedra, non-polyhedra, prisms, pyramids, and spheres.
+          </div>
+        `;
+      } else {
+        reviewBox.innerHTML = state.missedDetails.map(txt => `
+          <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-slate-800 text-xs sm:text-sm leading-relaxed">
+            • ${txt}
+          </div>
+        `).join('');
+      }
+    }
+
+    // ===========================================================
+    // 9. TEACHER DASHBOARD & CSV EXPORT
+    // ===========================================================
+    window.openTeacherAuthModal = function () {
+      document.getElementById('teacherPinInput').value = "";
+      document.getElementById('teacherPinError').classList.add('hidden');
+      document.getElementById('teacherPinModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('teacherPinInput').focus(), 100);
+    };
+
+    window.closeModal = function (id) {
+      document.getElementById(id).classList.add('hidden');
+    };
+
+    window.verifyTeacherPin = function (e) {
+      e.preventDefault();
+      const pin = document.getElementById('teacherPinInput').value.trim();
+      if (pin === "751953") {
+        closeModal('teacherPinModal');
+        hideAllViews();
+        document.getElementById('stepperWrapper').classList.add('hidden');
+        document.getElementById('viewTeacher').classList.remove('hidden');
+        renderTeacherDashboard();
+      } else {
+        document.getElementById('teacherPinError').classList.remove('hidden');
+      }
+    };
+
+    window.closeTeacherDashboard = function () {
+      hideAllViews();
+      if (!state.studentId) {
+        document.getElementById('viewLogin').classList.remove('hidden');
+      } else if (state.completedAll) {
+        document.getElementById('viewSummary').classList.remove('hidden');
+      } else if (!state.conceptLabDone) {
+        navigatePhase(1);
+      } else if (state.r1Answered < 6) {
+        navigatePhase(2);
+      } else {
+        navigatePhase(3);
+      }
+    };
+
+    window.setTeacherClassFilter = function (filter) {
+      state.teacherFilter = filter;
+      document.querySelectorAll('#classFilterTabs .filter-tab').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = "filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white";
+        } else {
+          btn.className = "filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        }
+      });
+      renderTeacherDashboard();
+    };
+
+    function getMergedRecords() {
+      const localMap = loadLocalRecordsMap();
+      const merged = { ...localMap };
+
+      Object.keys(cloudRecordsMap).forEach(key => {
+        const cloudRec = cloudRecordsMap[key];
+        const localRec = merged[key];
+        if (!localRec || !localRec.updatedAt || (cloudRec.updatedAt && cloudRec.updatedAt >= localRec.updatedAt)) {
+          merged[key] = cloudRec;
+        }
+      });
+
+      return Object.values(merged).sort((a, b) => {
+        const clsCmp = String(a.className || "").localeCompare(String(b.className || ""));
+        if (clsCmp !== 0) return clsCmp;
+        return (Number(a.classNumber) || 0) - (Number(b.classNumber) || 0);
+      });
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      const mins = Math.floor(s / 60);
+      const rem = s % 60;
+      return mins > 0 ? `${mins}m ${rem}s` : `${rem}s`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTeacherDashboard() {
+      const allRecords = getMergedRecords();
+      const filtered = state.teacherFilter === "ALL"
+        ? allRecords
+        : allRecords.filter(r => String(r.className || "").toUpperCase() === state.teacherFilter);
+
+      const totalCount = filtered.length;
+      const completedCount = filtered.filter(r => r.status === "Completed").length;
+      const sumScore = filtered.reduce((acc, r) => acc + (Number(r.totalScore) || 0), 0);
+      const avgScore = totalCount > 0 ? sumScore / totalCount : 0;
+      const avgAcc = totalCount > 0 ? Math.round((avgScore / 12) * 100) : 0;
+
+      document.getElementById('statTotalStudents').textContent = totalCount;
+      document.getElementById('statCompletedSub').textContent = `${completedCount} completed full mission`;
+      document.getElementById('statAvgScore').textContent = `${avgScore.toFixed(1)} / 12`;
+      document.getElementById('statAvgAccuracy').textContent = `${avgAcc}% average accuracy`;
+
+      const miscCounts = {};
+      filtered.forEach(r => {
+        if (Array.isArray(r.misconceptions)) {
+          r.misconceptions.forEach(m => {
+            if (m) miscCounts[m] = (miscCounts[m] || 0) + 1;
+          });
+        }
+      });
+
+      const sortedMisc = Object.entries(miscCounts).sort((a, b) => b[1] - a[1]);
+      if (sortedMisc.length > 0) {
+        document.getElementById('statTopMisconception').textContent = sortedMisc[0][0];
+        document.getElementById('statTopMisconceptionCount').textContent = `Flagged in ${sortedMisc[0][1]} student record${sortedMisc[0][1] > 1 ? 's' : ''}`;
+      } else {
+        document.getElementById('statTopMisconception').textContent = "None recorded yet";
+        document.getElementById('statTopMisconceptionCount').textContent = "Ready for lesson planning";
+      }
+
+      const tbody = document.getElementById('teacherTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-8 text-center text-slate-400 font-medium">
+              No student records recorded yet for ${state.teacherFilter === 'ALL' ? 'any class' : 'Class ' + escapeHtml(state.teacherFilter)}.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const isDone = r.status === "Completed";
+        const statusBadge = isDone
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Completed</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">In Progress</span>`;
+
+        const miscList = Array.isArray(r.misconceptions) && r.misconceptions.length > 0
+          ? r.misconceptions.map(m => `<span class="inline-block px-2 py-0.5 mr-1 mb-1 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(m)}</span>`).join('')
+          : `<span class="text-xs font-semibold text-emerald-600">None ✓</span>`;
+
+        let timeLabel = "—";
+        if (r.updatedAt) {
+          try {
+            const d = new Date(r.updatedAt);
+            timeLabel = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          } catch {
+            timeLabel = "—";
+          }
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(r.className)}</td>
+            <td class="py-3 px-3 text-center font-mono font-bold text-slate-700">${String(r.classNumber).padStart(2, '0')}</td>
+            <td class="py-3 px-3 text-center">${statusBadge}</td>
+            <td class="py-3 px-3 text-center font-bold ${r.conceptLabDone ? 'text-emerald-600' : 'text-slate-400'}">${r.conceptLabDone ? '✓' : '—'}</td>
+            <td class="py-3 px-3 text-center font-mono font-semibold text-slate-800">${r.round1Score ?? 0} / 6</td>
+            <td class="py-3 px-3 text-center font-mono font-semibold text-slate-800">${r.round2Score ?? 0} / 6</td>
+            <td class="py-3 px-3 text-center font-mono font-extrabold text-indigo-700">${r.totalScore ?? 0} / 12</td>
+            <td class="py-3 px-3 text-right font-mono text-xs text-slate-600">${formatDuration(r.timeSpentSeconds)}</td>
+            <td class="py-3 px-4">${miscList}</td>
+            <td class="py-3 px-4 text-right text-xs text-slate-500">${timeLabel}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.exportTeacherCSV = function () {
+      const allRecords = getMergedRecords();
+      const filtered = state.teacherFilter === "ALL"
+        ? allRecords
+        : allRecords.filter(r => String(r.className || "").toUpperCase() === state.teacherFilter);
+
+      if (filtered.length === 0) {
+        showToast("No student records available to export.", "error");
+        return;
+      }
+
+      const headers = [
+        "Class",
+        "Class Number",
+        "Student ID",
+        "Status",
+        "Concept Lab",
+        "Round 1 (6)",
+        "Round 2 (6)",
+        "Total (12)",
+        "Accuracy (%)",
+        "Time Spent (s)",
+        "Misconceptions",
+        "Last Updated"
+      ];
+
+      const rows = filtered.map(r => [
+        `"${String(r.className || "").replace(/"/g, '""')}"`,
+        r.classNumber ?? "",
+        `"${String(r.studentId || "").replace(/"/g, '""')}"`,
+        `"${String(r.status || "").replace(/"/g, '""')}"`,
+        r.conceptLabDone ? "Yes" : "No",
+        r.round1Score ?? 0,
+        r.round2Score ?? 0,
+        r.totalScore ?? 0,
+        r.accuracy ?? 0,
+        r.timeSpentSeconds ?? 0,
+        `"${(Array.isArray(r.misconceptions) ? r.misconceptions.join("; ") : "").replace(/"/g, '""')}"`,
+        `"${String(r.updatedAt || "").replace(/"/g, '""')}"`
+      ].join(","));
+
+      const csvContent = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `S1_Cross_Section_Prep_${state.teacherFilter}_${dateStamp}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast("CSV report exported!", "success");
+    };
+
+    // ===========================================================
+    // 10. TOAST NOTIFICATIONS
+    // ===========================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        success: "bg-emerald-600 text-white border-emerald-500",
+        error: "bg-rose-600 text-white border-rose-500",
+        info: "bg-slate-900 text-white border-slate-700"
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-bold pop-in ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    // Initialize Lab, Firebase Cloud & Teacher Table
+    initLabSolidButtons();
+    initThreeLab();
+    initFirebase();
+    renderTeacherDashboard();
+  </script>
+</body>
+</html>
